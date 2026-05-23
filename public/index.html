@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1a0a2e">
+  <meta name="description" content="BrawlGame — многопользовательская онлайн-игра в стиле Brawl Stars">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="BrawlGame">
+  
+  <!-- Open Graph -->
+  <meta property="og:title" content="BrawlGame — Многопользовательская игра">
+  <meta property="og:description" content="Сражайся с другими игроками в режиме реального времени!">
+  <meta property="og:type" content="website">
+  
+  <title>BrawlGame — Multiplayer</title>
+  
+  <!-- Favicon (SVG) -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%23e74c3c'/><circle cx='35' cy='40' r='8' fill='white'/><circle cx='65' cy='40' r='8' fill='white'/><circle cx='37' cy='40' r='4' fill='%23333'/><circle cx='67' cy='40' r='4' fill='%23333'/><path d='M 30 65 Q 50 80 70 65' stroke='white' stroke-width='4' fill='none' stroke-linecap='round'/></svg>" type="image/svg+xml">
+  
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <!-- Экран загрузки -->
+  <div id="loading-screen">
+    <div class="loading-content">
+      <div class="loading-logo">⚔️</div>
+      <h1 class="loading-title">BRAWLGAME</h1>
+      <div class="loading-bar-container">
+        <div class="loading-bar" id="loading-bar"></div>
+      </div>
+      <p class="loading-text" id="loading-text">Подключение к серверу...</p>
+    </div>
+  </div>
+
+  <!-- Главное меню -->
+  <div id="main-menu" class="screen hidden">
+    <div class="menu-bg"></div>
+    <div class="menu-content">
+      <div class="menu-title-container">
+        <h1 class="game-title">BRAWL<span class="title-accent">GAME</span></h1>
+        <p class="game-subtitle">Многопользовательские бои в реальном времени</p>
+      </div>
+
+      <div class="menu-card">
+        <!-- Никнейм -->
+        <div class="form-group">
+          <label class="form-label">👤 Твой никнейм</label>
+          <input type="text" id="player-name" class="form-input" placeholder="Введи никнейм..." maxlength="16" value="Игрок">
+        </div>
+
+        <!-- Выбор персонажа -->
+        <div class="form-group">
+          <label class="form-label">🦸 Выбери персонажа</label>
+          <div class="brawler-grid" id="brawler-grid">
+            <!-- Заполняется JS -->
+          </div>
+        </div>
+
+        <!-- Выбор режима -->
+        <div class="form-group">
+          <label class="form-label">🎮 Режим игры</label>
+          <div class="mode-grid">
+            <button class="mode-btn active" data-mode="gem_grab">
+              <span class="mode-icon">💎</span>
+              <span class="mode-name">Gem Grab</span>
+              <span class="mode-desc">3v3 • Собери 10 кристаллов</span>
+            </button>
+            <button class="mode-btn" data-mode="showdown">
+              <span class="mode-icon">💀</span>
+              <span class="mode-name">Showdown</span>
+              <span class="mode-desc">6 игроков • Выживи последним</span>
+            </button>
+            <button class="mode-btn" data-mode="showdown_duo">
+              <span class="mode-icon">🤝</span>
+              <span class="mode-name">Парное ШД</span>
+              <span class="mode-desc">2v2v2 • Игра с другом</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Команда для парного Showdown -->
+        <div class="form-group hidden" id="team-code-group">
+          <label class="form-label">🤝 Код команды (для Парного ШД)</label>
+          <div class="team-code-row">
+            <input type="text" id="team-code" class="form-input" placeholder="Например: AB12C" maxlength="8">
+            <button type="button" class="team-code-btn" id="generate-team-code-btn">Создать</button>
+          </div>
+          <div class="team-code-hint">Создай код и отправь другу. Он вводит этот же код и заходит в Парное ШД.</div>
+        </div>
+
+        <!-- Кнопка играть -->
+        <button class="play-btn" id="play-btn">
+          <span class="play-btn-text">⚔️ ИГРАТЬ!</span>
+        </button>
+
+        <!-- Онлайн -->
+        <div class="online-count">
+          <span class="online-dot"></span>
+          <span id="online-count">0</span> игроков онлайн
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Экран ожидания матча -->
+  <div id="waiting-screen" class="screen hidden">
+    <div class="waiting-content">
+      <div class="waiting-spinner"></div>
+      <h2 class="waiting-title">Поиск матча...</h2>
+      <p class="waiting-desc" id="waiting-desc">Ищем других игроков</p>
+      <div class="waiting-players" id="waiting-players"></div>
+      <button class="cancel-btn" id="cancel-btn">Отмена</button>
+    </div>
+  </div>
+
+  <!-- Игровой экран -->
+  <div id="game-screen" class="screen hidden">
+    <!-- Canvas для игры -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- HUD -->
+    <div id="hud" class="hud">
+      <!-- Верхняя панель -->
+      <div class="hud-top">
+        <div class="hud-score" id="hud-score">
+          <div class="score-team score-a" id="score-a">
+            <span class="score-icon">🔵</span>
+            <span class="score-val" id="score-a-val">0</span>
+          </div>
+          <div class="score-timer" id="score-timer">3:00</div>
+          <div class="score-team score-b" id="score-b">
+            <span class="score-val" id="score-b-val">0</span>
+            <span class="score-icon">🔴</span>
+          </div>
+        </div>
+
+        <!-- Счётчик кристаллов (Gem Grab) -->
+        <div class="hud-gems hidden" id="hud-gems">
+          <span class="gem-icon">💎</span>
+          <span id="gem-count">0</span>
+          <div class="gem-progress-bar">
+            <div class="gem-progress-fill" id="gem-progress-fill"></div>
+          </div>
+          <span class="gem-target">/ 10</span>
+        </div>
+
+        <!-- Миникарта -->
+        <div class="minimap-container">
+          <canvas id="minimap-canvas" width="120" height="120"></canvas>
+        </div>
+      </div>
+
+      <!-- Левый нижний угол — Джойстик -->
+      <div class="joystick-container" id="joystick-container">
+        <div class="joystick-base" id="joystick-base">
+          <div class="joystick-stick" id="joystick-stick"></div>
+        </div>
+      </div>
+
+      <!-- Правый нижний угол — Кнопки действий -->
+      <div class="action-buttons" id="action-buttons">
+        <!-- Кнопка суперспособности -->
+        <button class="super-btn" id="super-btn" disabled>
+          <div class="super-icon">⚡</div>
+          <div class="super-charge-ring" id="super-charge-ring"></div>
+          <div class="super-label">СУПЕР</div>
+        </button>
+
+        <!-- Кнопка атаки -->
+        <button class="attack-btn" id="attack-btn">
+          <div class="attack-icon">🎯</div>
+          <div class="attack-label">АТАКА</div>
+        </button>
+      </div>
+
+      <!-- Полоска HP -->
+      <div class="hud-hp" id="hud-hp">
+        <div class="hp-bar-container">
+          <div class="hp-bar-fill" id="hp-bar-fill"></div>
+        </div>
+        <span class="hp-text" id="hp-text">5000/5000</span>
+      </div>
+
+      <!-- Иконки тиммейтов (Gem Grab) -->
+      <div class="teammates-panel hidden" id="teammates-panel"></div>
+
+      <!-- Живые игроки (Showdown) -->
+      <div class="alive-panel hidden" id="alive-panel">
+        <span class="alive-icon">💀</span>
+        <span id="alive-count">6</span>
+      </div>
+
+      <!-- Таймер зоны -->
+      <div class="zone-warning hidden" id="zone-warning">
+        ⚠️ Зона сужается!
+      </div>
+    </div>
+
+    <!-- Kill feed -->
+    <div class="killfeed" id="killfeed"></div>
+  </div>
+
+  <!-- Экран результатов -->
+  <div id="result-screen" class="screen hidden">
+    <div class="result-content">
+      <div class="result-title" id="result-title">ПОБЕДА!</div>
+      <div class="result-subtitle" id="result-subtitle"></div>
+
+      <div class="stats-table" id="stats-table">
+        <!-- Статистика заполняется JS -->
+      </div>
+
+      <button class="play-btn" id="play-again-btn">
+        <span class="play-btn-text">🔄 Играть ещё раз</span>
+      </button>
+      <button class="menu-btn" id="to-menu-btn">🏠 В меню</button>
+    </div>
+  </div>
+
+  <!-- Уведомления -->
+  <div class="notifications" id="notifications"></div>
+
+  <!-- Socket.IO -->
+  <script src="/socket.io/socket.io.js"></script>
+  
+  <!-- Константы (должны грузиться первыми) -->
+  <script src="js/constants.js"></script>
+  
+  <!-- Игровые модули -->
+  <script src="js/SoundManager.js"></script>
+  <script src="js/Network.js"></script>
+  <script src="js/InputManager.js"></script>
+  <script src="js/Renderer.js"></script>
+  <script src="js/UI.js"></script>
+  <script src="js/Game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
